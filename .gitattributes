@@ -1,0 +1,24 @@
+# Auto detect text files and normalize line endings
+* text=auto
+
+# Explicitly declare text files you want to always normalize
+*.py text
+*.sh text
+*.txt text
+*.md text
+*.json text
+
+# Declare binary files
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+
+# Prevent line ending conversion for executables/scripts
+*.exe binary
+*.dll binary
+*.so binary
+
+# Avoid CRLF on your environment for .bat files (optional)
+*.bat text eol=crlf

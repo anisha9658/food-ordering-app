@@ -1,0 +1,179 @@
+# ============================================
+# PYTHON CACHE AND BUILD FILES
+# ============================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.pyo
+
+# ============================================
+# BUILD / DISTRIBUTION FILES
+# ============================================
+.Python
+build/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# ============================================
+# INSTALLATION AND LOGS
+# ============================================
+pip-log.txt
+pip-delete-this-directory.txt
+*.log
+
+# ============================================
+# TEST & COVERAGE FILES
+# ============================================
+htmlcov/
+.tox/
+.nox/
+.coverage
+*coverage*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+
+# ============================================
+# FRAMEWORK SPECIFIC
+# ============================================
+# Django
+db.sqlite3
+db.sqlite3-journal
+local_settings.py
+
+# Flask / FastAPI
+instance/
+.webassets-cache
+
+# Celery
+celerybeat-schedule
+celerybeat.pid
+
+# Streamlit
+.streamlit/
+
+# Machine Learning
+models/
+*.pkl
+*.joblib
+*.h5
+*.onnx
+
+# ============================================
+# ENVIRONMENTS & VIRTUAL ENVS
+# ============================================
+.env
+.env.*
+.venv
+venv/
+ENV/
+env/
+env.bak/
+venv.bak/
+pythonenv*
+Pipfile.lock
+poetry.lock
+Pipfile
+pythonenv/
+__pypackages__/
+food_agent_env/
+
+# ============================================
+# IDE / EDITOR FILES
+# ============================================
+# PyCharm
+.idea/
+# VS Code
+.vscode/
+# Spyder / Rope / Jupyter
+.spyderproject
+.spyproject
+.ropeproject
+.ipynb_checkpoints
+
+# ============================================
+# OS GENERATED FILES
+# ============================================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# ============================================
+# AUDIO, DATA, AND UPLOAD FILES
+# ============================================
+data/
+logs/
+uploads/
+*.db
+*.sqlite
+/*.sqlite3
+*.wav
+*.mp3
+*.flac
+*.m4a
+*.ogg
+
+# ============================================
+# KEYS AND SECRETS
+# ============================================
+*.key
+*.pem
+*.crt
+secrets/
+.secrets/
+API_KEYS/
+config.json
+
+# ============================================
+# TEMPORARY FILES & BACKUPS
+# ============================================
+*.tmp
+*.temp
+temp/
+tmp/
+*.bak
+*.backup
+*~
+
+# ============================================
+# CACHES & DEBUG SYMBOLS
+# ============================================
+.cyton_debug/
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyre/
+.pytype/
+
+# ============================================
+# DOCUMENTATION AND OUTPUT
+# ============================================
+/site
+docs/_build/
+
+# ============================================
+# DOCKER (optional, don’t sync build caches)
+# ============================================
+.dockerignore

@@ -1,0 +1,48 @@
+# Web framework
+fastapi==0.104.1
+uvicorn==0.24.0
+streamlit==1.28.0
+requests==2.31.0
+aiohttp==3.9.0
+
+# Data processing
+pandas==2.1.3
+numpy==1.24.3
+
+# File handling
+python-multipart==0.0.6
+
+# NLP / AI
+spacy==3.7.2
+transformers==4.35.0
+
+# Speech Recognition / TTS
+SpeechRecognition==3.10.0
+pyttsx3==2.90
+pyaudio==0.2.11
+sounddevice==0.4.6
+soundfile>=0.12
+pydub==0.25.1
+scipy==1.11.4
+webrtcvad
+
+# Audio processing
+librosa>=0.10
+audioread==3.0.1
+
+# Real APIs
+spoonacular>=2.0.0
+
+# Deployment & Monitoring
+redis==5.0.1
+prometheus-client==0.19.0
+docker==6.1.3
+python-dotenv==1.0.0
+audiorecorder
+celery
+streamlit-webrtc
+ffmpeg-downloader
+
+# Pydantic (only newest version needed)
+pydantic>=2.3
+pydantic-settings>=0.2.3
