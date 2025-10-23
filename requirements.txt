@@ -19,7 +19,6 @@ transformers==4.35.0
 # Speech Recognition / TTS
 SpeechRecognition==3.10.0
 pyttsx3==2.90
-pyaudio==0.2.11
 sounddevice==0.4.6
 soundfile>=0.12
 pydub==0.25.1
@@ -46,3 +45,5 @@ ffmpeg-downloader
 # Pydantic (only newest version needed)
 pydantic>=2.3
 pydantic-settings>=0.2.3
+sounddevice
+soundfile

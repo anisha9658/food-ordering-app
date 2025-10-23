@@ -6,6 +6,9 @@ from pydub.utils import which
 from pydub import AudioSegment
 import os
 import io
+import sounddevice as sd
+import numpy as np
+import wavio
 
 # ======= Set FFmpeg path for pydub =======
 AudioSegment.converter = which("ffmpeg")
@@ -123,21 +126,24 @@ def show_home_page(backend_status):
     st.markdown("""<div class="section-header"><h2>🎤 Voice Search</h2><p>Record your order using your microphone!</p></div>""", unsafe_allow_html=True)
     col1, col2 = st.columns([3, 1])
     with col1:
-        try:
-            audio_data = audiorecorder("Click to record", "Recording...")
-        except FileNotFoundError:
-            st.error("❌ FFmpeg not found! Please install FFmpeg and add it to PATH.")
-            audio_data = None
-        if audio_data and len(audio_data) > 0:
-            st.success("🎵 Audio recorded successfully!")
-            audio_data = audio_data.set_frame_rate(16000).set_channels(1)
-            audio_bytes_io = io.BytesIO()
-            audio_data.export(audio_bytes_io, format="wav", codec="pcm_s16le")
-            audio_bytes_io.seek(0)
-            st.audio(audio_bytes_io.read(), format="audio/wav")
-            st.session_state.audio_bytes = audio_bytes_io.getvalue()
+        def record_audio(duration=3, fs=16000):
+            st.info("Recording started ")
+            recording = sd.rec(int(duration * fs), samplerate=fs, channels=1)
+            sd.wait()
+            return recording, fs
+
+        if st.button("🎙️ Click to record for 3 seconds"):
+            recording, fs = record_audio()
+            wav_io = io.BytesIO()
+            wavio.write(wav_io, recording, fs, sampwidth=2)
+            wav_io.seek(0)
+            st.audio(wav_io.read(), format="audio/wav")
+            st.session_state.audio_bytes = wav_io.getvalue()
+
+        if st.session_state.audio_bytes:
             if st.button("🧠 Process Voice (Send to Recognition)"):
                 process_voice_input(st.session_state.audio_bytes)
+
     with col2:
         st.markdown("""
         <div class="voice-examples">
