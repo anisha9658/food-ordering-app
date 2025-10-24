@@ -4,8 +4,6 @@ from pydantic import BaseModel
 from typing import Optional
 import os
 import tempfile
-import speech_recognition as sr
-from pydub import AudioSegment
 from pathlib import Path
 import subprocess
 import shutil
@@ -48,114 +46,6 @@ class ChatMessage(BaseModel):
     message: str
     session_id: Optional[str] = "default"
 
-# === SPEECH SERVICE CLASS (Robust & Updated) ===
-class SpeechService:
-    def __init__(self):
-        self.recognizer = sr.Recognizer()
-        self.google_api_key = os.getenv('GOOGLE_SPEECH_API_KEY')
-        self.recognizer.energy_threshold = 300
-        self.recognizer.dynamic_energy_threshold = True
-        self.recognizer.pause_threshold = 0.8
-
-    def convert_audio_to_text(self, audio_file) -> dict:
-        try:
-            with tempfile.NamedTemporaryFile(suffix='.wav', delete=False) as temp_file:
-                content = audio_file.read()
-                temp_file.write(content)
-                temp_path = temp_file.name
-
-            wav_path = temp_path.replace('.wav', '_converted.wav')
-            try:
-                audio = AudioSegment.from_file(temp_path)
-                audio = audio.set_frame_rate(16000).set_channels(1)
-                audio.export(wav_path, format="wav", codec="pcm_s16le")
-            except Exception:
-                ffmpeg = shutil.which('ffmpeg')
-                if not ffmpeg:
-                    return {'success': False, 'error': 'FFmpeg not found in PATH.'}
-                try:
-                    args = [
-                        ffmpeg, "-y", "-i", temp_path,
-                        "-ar", "16000", "-ac", "1", "-acodec", "pcm_s16le",
-                        wav_path
-                    ]
-                    subprocess.check_output(args, stderr=subprocess.STDOUT)
-                except subprocess.CalledProcessError as ff_exc:
-                    return {
-                        'success': False,
-                        'error': f'Audio conversion failed: {ff_exc.output.decode("utf-8")}',
-                        'method': 'ffmpeg_error'
-                    }
-
-            try:
-                with sr.AudioFile(wav_path) as source:
-                    self.recognizer.adjust_for_ambient_noise(source, duration=0.5)
-                    audio_data = self.recognizer.record(source)
-            except Exception as e:
-                return {'success': False, 'error': f'Audio decoding failed: {str(e)}'}
-
-            # Try Google Speech
-            if self.google_api_key:
-                try:
-                    text = self.recognizer.recognize_google(audio_data, key=self.google_api_key)
-                    return {
-                        'success': True,
-                        'text': text,
-                        'method': 'google_cloud',
-                        'confidence': 0.95
-                    }
-                except sr.UnknownValueError:
-                    pass
-                except sr.RequestError:
-                    pass
-
-            try:
-                text = self.recognizer.recognize_google(audio_data)
-                return {
-                    'success': True,
-                    'text': text,
-                    'method': 'google_free',
-                    'confidence': 0.90
-                }
-            except sr.UnknownValueError:
-                pass
-            except sr.RequestError:
-                pass
-
-            try:
-                text = self.recognizer.recognize_sphinx(audio_data)
-                return {
-                    'success': True,
-                    'text': text,
-                    'method': 'offline_sphinx',
-                    'confidence': 0.7
-                }
-            except sr.UnknownValueError:
-                return {
-                    'success': False,
-                    'error': 'Could not understand the audio. Please speak clearly and try again.',
-                    'method': 'all_failed'
-                }
-            except sr.RequestError:
-                return {
-                    'success': False,
-                    'error': 'Speech recognition service error. Please try again.',
-                    'method': 'sphinx_error'
-                }
-        except Exception as e:
-            return {
-                'success': False,
-                'error': f'File processing error: {str(e)}',
-                'method': 'file_error'
-            }
-        finally:
-            try:
-                if 'temp_path' in locals() and os.path.exists(temp_path):
-                    os.unlink(temp_path)
-                if 'wav_path' in locals() and os.path.exists(wav_path):
-                    os.unlink(wav_path)
-            except Exception:
-                pass
 
 # === FOOD SERVICE CLASS (FULL WITH EXTRAS) ===
 class FoodService:
@@ -524,7 +414,7 @@ class FoodService:
 
 # === INITIALIZE SERVICES ===
 food_service = FoodService()
-speech_service = SpeechService()
+#speech_service = SpeechService()
 
 # === API ENDPOINTS ===
 

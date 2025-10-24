@@ -1,7 +1,8 @@
 import streamlit as st
 import requests
+import os
 
-API_BASE_URL = "http://localhost:8000"
+API_BASE_URL = os.environ.get("BACKEND_URL", "http://backend:8000")
 
 def main():
     st.set_page_config(
