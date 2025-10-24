@@ -1,6 +1,6 @@
 # ================================
-#  MULTI-STAGE DOCKERFILE
-#  AI Food Ordering Agent
+#   MULTI-STAGE DOCKERFILE
+#   AI Food Ordering Agent (Voice Removed)
 # ================================
 
 # ---------- BASE STAGE ----------
@@ -11,73 +11,66 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONPATH="/app"
 
-# Install system dependencies (including PortAudio, FFmpeg, and compilers for PyAudio)
+# Install essential dependencies only (no FFmpeg/Audio)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     curl \
     git \
-    portaudio19-dev \
-    ffmpeg \
-    libsndfile1 \
     gcc \
     && rm -rf /var/lib/apt/lists/*
 
-# Set working directory
+# Working Directory
 WORKDIR /app
 
-# Copy requirements first for efficient caching
+# Copy requirements first for caching
 COPY requirements.txt .
 
 # Install Python dependencies
 RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r requirements.txt && \
-    python -c "import pyaudio; print('✅ PyAudio imported successfully!')" || (echo '❌ PyAudio failed to import' && exit 1)
+    pip install --no-cache-dir -r requirements.txt
 
-# Copy application code
+# Copy full project
 COPY . .
 
-# Create essential directories
+# Create common directories
 RUN mkdir -p /app/data /app/logs /app/uploads
 
 # ================================
-#  BACKEND STAGE
+#   BACKEND STAGE
 # ================================
 FROM base AS backend
 EXPOSE 8000
 
-# Health check for FastAPI backend
+# Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
     CMD curl -f http://localhost:8000/health || exit 1
 
-# Start the FastAPI backend
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 
 # ================================
-#  FRONTEND STAGE (Streamlit)
+#   FRONTEND STAGE (Streamlit)
 # ================================
 FROM base AS frontend
 EXPOSE 8501
 
-# Health check for Streamlit
+# Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
     CMD curl -f http://localhost:8501/_stcore/health || exit 1
 
-# Start the Streamlit frontend
 CMD ["streamlit", "run", "frontend/streamlit_app.py", "--server.port", "8501", "--server.address", "0.0.0.0"]
 
 # ================================
-#  WORKER STAGE (Celery)
+#   WORKER STAGE (Optional)
 # ================================
-FROM base as worker
+FROM base AS worker
 CMD ["celery", "-A", "app.celery_app", "worker", "--loglevel=info"]
 
 # ================================
-#  DEVELOPMENT STAGE
+#   DEVELOPMENT STAGE
 # ================================
 FROM base AS development
 COPY requirements-dev.txt .
 
-# Install dev dependencies
 RUN pip install --no-cache-dir -r requirements-dev.txt && \
     pip install --no-cache-dir jupyter ipython
 

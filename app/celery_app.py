@@ -1,14 +1,14 @@
 from celery import Celery
 from app.config import settings
 
-# Initialize Celery with Redis broker and backend from config
+# Initialize Celery with Redis broker and backend URLs from settings
 celery = Celery(
     "app",
-    broker=settings.REDIS_URL,  # e.g., redis://redis:6379/0
+    broker=settings.REDIS_URL,
     backend=settings.REDIS_URL
 )
 
-# Auto-discover tasks from app package submodules
+# Enable auto-discovery of tasks across app package submodules
 celery.autodiscover_tasks(['app'])
 
 @celery.task()

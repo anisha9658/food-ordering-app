@@ -1,19 +1,5 @@
 import streamlit as st
 import requests
-import tempfile
-from audiorecorder import audiorecorder
-from pydub.utils import which
-from pydub import AudioSegment
-import os
-import io
-import sounddevice as sd
-import numpy as np
-import wavio
-
-# ======= Set FFmpeg path for pydub =======
-AudioSegment.converter = which("ffmpeg")
-if AudioSegment.converter is None:
-    st.warning("⚠️ FFmpeg not found! Voice recording may not work. Please install FFmpeg and add it to PATH.")
 
 API_BASE_URL = "http://localhost:8000"
 
@@ -32,8 +18,6 @@ def main():
         st.session_state.wishlist_items = []
     if 'current_page' not in st.session_state:
         st.session_state.current_page = "Home"
-    if 'audio_bytes' not in st.session_state:
-        st.session_state.audio_bytes = None
     
     add_enhanced_css()
     create_top_navbar()
@@ -46,7 +30,6 @@ def main():
     elif st.session_state.current_page == "Wishlist":
         show_wishlist_page()
 
-# ======= Add CSS For Styling =======
 def add_enhanced_css():
     st.markdown("""
     <style>
@@ -59,13 +42,11 @@ def add_enhanced_css():
     .ai-message { background-color: #f8d7da; text-align: left; margin-right: 20%; }
     .message-icon { font-size: 1.5rem; display: inline-block; vertical-align: middle; }
     .message-content { display: inline-block; max-width: 85%; padding: 5px 10px; vertical-align: middle; }
-    .voice-examples .example { margin-bottom: 6px; font-size: 0.95rem; }
     .food-card { background: #fff; border-radius: 12px; box-shadow: 0 2px 8px #eee; padding: 18px; margin-bottom: 18px; min-height: 180px;}
     .food-card h4 { margin-bottom: 4px;}
     </style>
     """, unsafe_allow_html=True)
 
-# ======= Top Navigation Bar =======
 def create_top_navbar():
     st.markdown("""
     <div style="background: linear-gradient(90deg, #FF6B6B, #FF8E53); padding: 15px 0; margin: -1rem -1rem 2rem -1rem; border-radius: 0 0 20px 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
@@ -74,7 +55,7 @@ def create_top_navbar():
                 🍕 AI Food Ordering Agent
             </h1>
             <p style="color: rgba(255,255,255,0.9); margin: 5px 0 0 0; font-size: 1.1rem;">
-                Order delicious food with voice or text!
+                Order delicious food with text input!
             </p>
         </div>
     </div>
@@ -100,7 +81,6 @@ def create_top_navbar():
             st.rerun()
     st.markdown("<br>", unsafe_allow_html=True)
 
-# ======= Home Page =======
 def show_home_page(backend_status):
     if not backend_status:
         st.error("❌ Cannot connect to backend server")
@@ -123,41 +103,8 @@ def show_home_page(backend_status):
             process_quick_query("pasta dishes")
     st.markdown("<br>", unsafe_allow_html=True)
 
-    st.markdown("""<div class="section-header"><h2>🎤 Voice Search</h2><p>Record your order using your microphone!</p></div>""", unsafe_allow_html=True)
-    col1, col2 = st.columns([3, 1])
-    with col1:
-        def record_audio(duration=3, fs=16000):
-            st.info("Recording started ")
-            recording = sd.rec(int(duration * fs), samplerate=fs, channels=1)
-            sd.wait()
-            return recording, fs
-
-        if st.button("🎙️ Click to record for 3 seconds"):
-            recording, fs = record_audio()
-            wav_io = io.BytesIO()
-            wavio.write(wav_io, recording, fs, sampwidth=2)
-            wav_io.seek(0)
-            st.audio(wav_io.read(), format="audio/wav")
-            st.session_state.audio_bytes = wav_io.getvalue()
-
-        if st.session_state.audio_bytes:
-            if st.button("🧠 Process Voice (Send to Recognition)"):
-                process_voice_input(st.session_state.audio_bytes)
-
-    with col2:
-        st.markdown("""
-        <div class="voice-examples">
-            <h4>💬 Voice Examples:</h4>
-            <div class="example">🍕 "Find pizza under 300"</div>
-            <div class="example">🍛 "Show biryani options"</div>
-            <div class="example">🥗 "Vegetarian pasta"</div>
-            <div class="example">🥢 "Chinese food"</div>
-        </div>
-        """, unsafe_allow_html=True)
-
     st.markdown("""<div class="section-header"><h2>💬 Text Search</h2><p>Type what you're craving!</p></div>""", unsafe_allow_html=True)
 
-    # ================= Chat rendering (Enhanced) =====================
     if st.session_state.chat_history:
         for i, chat in enumerate(st.session_state.chat_history[-3:]):
             with st.container():
@@ -166,7 +113,7 @@ def show_home_page(backend_status):
                     <div class="chat-message user-message" style="background:#e6fff2;border-radius:12px;padding:12px 18px;margin:15px 0;">
                         <div style="display:flex;align-items:center;">
                             <span style="font-size:1.5rem;">👤</span>
-                            <span style="margin-left:7px;font-size:1.07rem;">{'🎤' if chat.get('method') == 'voice' else '📝'} {chat['content']}</span>
+                            <span style="margin-left:7px;font-size:1.07rem;">📝 {chat['content']}</span>
                         </div>
                     </div>
                     """, unsafe_allow_html=True)
@@ -184,7 +131,6 @@ def show_home_page(backend_status):
                         </div>
                     </div>
                     """, unsafe_allow_html=True)
-                    # Suggestions below bot bubble
                     if "suggestions" in chat and chat["suggestions"]:
                         st.markdown("<div style='margin-bottom:10px;'>", unsafe_allow_html=True)
                         cols = st.columns(len(chat["suggestions"]))
@@ -193,62 +139,20 @@ def show_home_page(backend_status):
                                 if st.button(f"💡 {opt}", key=f"suggestion-{i}-{cidx}", use_container_width=True):
                                     process_text_input(opt)
                         st.markdown("</div>", unsafe_allow_html=True)
-                    # Food grid below suggestions
                     if "food_items" in chat:
                         display_food_grid(chat["food_items"], i)
-
     user_input = st.chat_input("Type your food order here... (e.g., 'pizza under 300 rupees')")
     if user_input:
         process_text_input(user_input)
 
-
-# ======= Cart and Wishlist Pages =======
-def show_cart_page():
-    if st.session_state.cart_items:
-        st.markdown("## 🛒 Cart")
-        for idx, item in enumerate(st.session_state.cart_items):
-            st.write(f"{item['name']} x {item.get('quantity', 1)}")
-        total_amount = sum(item['quantity'] * item.get('price', 0) for item in st.session_state.cart_items)
-        st.write(f"**Total: ₹{total_amount}**")
-        if st.button("Place Order"):
-            place_order(total_amount)
-    else:
-        st.info("Your cart is empty.")
-
-def show_wishlist_page():
-    if st.session_state.wishlist_items:
-        st.markdown("""
-        <div style="font-size:1.5rem;margin-bottom:10px;">💖 <b>Wishlist</b></div>
-        """, unsafe_allow_html=True)
-        for item in st.session_state.wishlist_items:
-            colA, colB = st.columns([4,1])
-            with colA:
-                st.markdown(
-                    f"<div style='padding:14px 0;font-size:1.16rem;'>{item['name']}</div>",
-                    unsafe_allow_html=True)
-            with colB:
-                if st.button("🛒 Add to Cart", key=f"wl-add-{item['id']}", use_container_width=True):
-                    add_to_cart(item)
-                    st.success(f"{item['name']} added to cart!")
-    else:
-        st.info("Your wishlist is empty.")
-
-
-# ======= Display Food Grid (Enhanced Card Layout) =======
 def display_food_grid(food_items, chat_index):
     cols = st.columns(len(food_items))
     for idx, item in enumerate(food_items):
-        # Rating: use from data or default to 4.3
-        rating = item.get('rating', None)
-        if rating is None:
-            rating = round(4.2 + 0.3 * ((idx+1)%2), 1)  # 4.2, 4.5 alternating
-        # Delivery time
+        rating = item.get('rating', 4.3)
         time = item.get('delivery_time', None)
-        # Veg/non-veg icon
         veg_icon = ""
         if item.get('vegetarian', None) is not None:
             veg_icon = "🥗" if item['vegetarian'] else "🍗"
-
         with cols[idx]:
             st.markdown(f"""<div class="food-card">
                 <h4>{veg_icon} {item['name']}</h4>
@@ -273,8 +177,6 @@ def display_food_grid(food_items, chat_index):
                 toggle_wishlist(item)
             st.markdown("</div>", unsafe_allow_html=True)
 
-
-# ======= Cart & Wishlist Logic =======
 def toggle_wishlist(item):
     existing_item = next((w for w in st.session_state.wishlist_items if w['id'] == item['id']), None)
     if existing_item:
@@ -291,6 +193,18 @@ def add_to_cart(item):
         item_copy['quantity'] = 1
         st.session_state.cart_items.append(item_copy)
 
+def show_cart_page():
+    if st.session_state.cart_items:
+        st.markdown("## 🛒 Cart")
+        for idx, item in enumerate(st.session_state.cart_items):
+            st.write(f"{item['name']} x {item.get('quantity', 1)}")
+        total_amount = sum(item['quantity'] * item.get('price', 0) for item in st.session_state.cart_items)
+        st.write(f"**Total: ₹{total_amount}**")
+        if st.button("Place Order"):
+            place_order(total_amount)
+    else:
+        st.info("Your cart is empty.")
+
 def place_order(total_amount):
     st.success(f"🎉 Order placed successfully! Total: ₹{total_amount}")
     st.balloons()
@@ -303,7 +217,24 @@ def place_order(total_amount):
     </div>
     """, unsafe_allow_html=True)
 
-# ======= Backend Connection Check =======
+def show_wishlist_page():
+    if st.session_state.wishlist_items:
+        st.markdown("""
+        <div style="font-size:1.5rem;margin-bottom:10px;">💖 <b>Wishlist</b></div>
+        """, unsafe_allow_html=True)
+        for item in st.session_state.wishlist_items:
+            colA, colB = st.columns([4,1])
+            with colA:
+                st.markdown(
+                    f"<div style='padding:14px 0;font-size:1.16rem;'>{item['name']}</div>",
+                    unsafe_allow_html=True)
+            with colB:
+                if st.button("🛒 Add to Cart", key=f"wl-add-{item['id']}", use_container_width=True):
+                    add_to_cart(item)
+                    st.success(f"{item['name']} added to cart!")
+    else:
+        st.info("Your wishlist is empty.")
+
 def test_backend_connection():
     try:
         response = requests.get(f"{API_BASE_URL}/health", timeout=3)
@@ -311,40 +242,6 @@ def test_backend_connection():
     except:
         return False
 
-# ======= Process Voice Input - Sends audio to backend =======
-def process_voice_input(audio_bytes):
-    with st.spinner("🎤 Converting speech to text..."):
-        try:
-            with tempfile.NamedTemporaryFile(suffix='.wav', delete=False) as temp_file:
-                temp_file.write(audio_bytes)
-                temp_file.flush()
-                with open(temp_file.name, 'rb') as audio_file:
-                    files = {'audio_file': (temp_file.name, audio_file, 'audio/wav')}
-                    response = requests.post(f"{API_BASE_URL}/speech-to-text", files=files, timeout=30)
-                if response.status_code == 200:
-                    result = response.json()
-                    if result.get('success', False):
-                        recognized_text = result['text']
-                        st.success(f"🎯 Recognized: **{recognized_text}**")
-                        st.session_state.chat_history.append({
-                            "role": "user",
-                            "content": recognized_text,
-                            "method": "voice"
-                        })
-                        process_chat_message(recognized_text)
-                    else:
-                        st.error(f"❌ Speech recognition failed: {result.get('error', 'Unknown error')}")
-        except Exception as e:
-            st.error(f"❌ Voice processing error: {str(e)}")
-        finally:
-            try:
-                import os
-                if 'temp_file' in locals() and os.path.exists(temp_file.name):
-                    os.unlink(temp_file.name)
-            except:
-                pass
-
-# ======= Process Text Input =======
 def process_text_input(user_input):
     st.session_state.chat_history.append({
         "role": "user",
@@ -362,7 +259,6 @@ def process_quick_query(query):
     process_chat_message(query)
     st.rerun()
 
-# ======= Chat Processing (Enhanced) =======
 def process_chat_message(message):
     try:
         with st.spinner("🤖 AI is thinking..."):
@@ -376,16 +272,13 @@ def process_chat_message(message):
             if result.get("success"):
                 ai_response = result["response"]
                 chat_type = ai_response.get("type", "general")
-                # Add more context, emoji and suggestions
                 if chat_type == "food_search":
                     emoji = "🍕🍔🍛🥗🥢"
                     main_message = f"{emoji} {ai_response['message']}"
-                    suggestion_text = "Would you like to:"
                     suggest = ai_response.get("suggestions", [])
                 else:
                     emoji = "🤖"
                     main_message = f"{emoji} {ai_response['message']}"
-                    suggestion_text = "Try one of these:"
                     suggest = ai_response.get("suggestions", [])
                 chat_data = {
                     "role": "assistant",
@@ -397,7 +290,6 @@ def process_chat_message(message):
                 if suggest:
                     chat_data["suggestions"] = suggest
                 st.session_state.chat_history.append(chat_data)
-                # Make suggestions interactive at the next render (show_home_page)
                 st.rerun()
             else:
                 st.session_state.chat_history.append({
@@ -418,7 +310,5 @@ def process_chat_message(message):
         })
         st.rerun()
 
-
-# ======= Entry Point =======
 if __name__ == "__main__":
     main()
