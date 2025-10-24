@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: ai-food-ordering-backend
+    env: python
+    buildCommand: pip install --no-cache-dir -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    envVars:
+      - key: PORT
+        value: 8000
+    plan: free
+
+  - type: web
+    name: ai-food-ordering-frontend
+    env: python
+    buildCommand: pip install --no-cache-dir -r requirements.txt
+    startCommand: streamlit run frontend/streamlit_app.py --server.port=8501 --server.address=0.0.0.0
+    envVars:
+      - key: PORT
+        value: 8501
+    plan: free
